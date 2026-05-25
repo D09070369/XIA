@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Especialista {
+  id              Int        @id @default(autoincrement())
+  nombre          String
+  email           String     @unique
+  password        String
+  pacientes       Paciente[]
+  createdAt       DateTime   @default(now())
+}
+
+model Paciente {
+  id               Int       @id @default(autoincrement())
+  nombre           String
+  fechaNacimiento  DateTime
+  edad             Int
+  escolaridad      String
+  areaDificultad   String    // fonologia | morfosintaxis | pragmatica
+  nivelDificultad  String    // bajo | medio | alto
+  intereses        String?
+  especialistaId   Int
+  especialista     Especialista @relation(fields: [especialistaId], references: [id], onDelete: Cascade)
+  terapias         Terapia[]
+  createdAt        DateTime  @default(now())
+}
+
+model CategoriaFigura {
+  id      Int      @id @default(autoincrement())
+  nombre  String   @unique
+  figuras Figura[]
+}
+
+model Figura {
+  id              Int               @id @default(autoincrement())
+  nombre          String
+  imagenUrl       String?
+  categoriaId     Int
+  categoria       CategoriaFigura   @relation(fields: [categoriaId], references: [id])
+  terapiaFiguras  TerapiaFigura[]
+  respuestasAudio RespuestaAudio[]
+}
+
+model Terapia {
+  id                 Int               @id @default(autoincrement())
+  nombre             String
+  objetivoTerapeutico String
+  pacienteId         Int
+  paciente           Paciente          @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  figuras            TerapiaFigura[]
+  sesiones           Sesion[]
+  recomendaciones    RecomendacionLLM[]
+  explicacionesXai   ExplicacionXAI[]
+  createdAt          DateTime          @default(now())
+}
+
+model TerapiaFigura {
+  id        Int     @id @default(autoincrement())
+  terapiaId Int
+  figuraId  Int
+  terapia   Terapia @relation(fields: [terapiaId], references: [id], onDelete: Cascade)
+  figura    Figura  @relation(fields: [figuraId], references: [id])
+}
+
+model Sesion {
+  id            Int              @id @default(autoincrement())
+  fecha         DateTime         @default(now())
+  observaciones String?          @db.Text
+  terapiaId     Int
+  terapia       Terapia          @relation(fields: [terapiaId], references: [id], onDelete: Cascade)
+  respuestas    RespuestaAudio[]
+}
+
+model RespuestaAudio {
+  id         Int        @id @default(autoincrement())
+  audioUrl   String
+  duracion   Float?
+  sesionId   Int
+  figuraId   Int
+  sesion     Sesion     @relation(fields: [sesionId], references: [id], onDelete: Cascade)
+  figura     Figura     @relation(fields: [figuraId], references: [id])
+  evaluacion Evaluacion?
+  createdAt  DateTime   @default(now())
+}
+
+model Evaluacion {
+  id               Int            @id @default(autoincrement())
+  estrellas        Int
+  observaciones    String?        @db.Text
+  respuestaAudioId Int            @unique
+  respuestaAudio   RespuestaAudio @relation(fields: [respuestaAudioId], references: [id], onDelete: Cascade)
+  createdAt        DateTime       @default(now())
+}
+
+model RecomendacionLLM {
+  id                       Int      @id @default(autoincrement())
+  consigna                 String   @db.Text
+  objetivoTerapeutico      String
+  nivelDificultad          String
+  justificacion            String   @db.Text
+  aprobadaEspecialista     Boolean  @default(false)
+  terapiaId                Int
+  terapia                  Terapia  @relation(fields: [terapiaId], references: [id], onDelete: Cascade)
+  createdAt                DateTime @default(now())
+}
+
+model ExplicacionXAI {
+  id                   Int      @id @default(autoincrement())
+  reglasActivadas      String   @db.Text
+  actividadRecomendada String
+  justificacion        String   @db.Text
+  terapiaId            Int
+  terapia              Terapia  @relation(fields: [terapiaId], references: [id], onDelete: Cascade)
+  createdAt            DateTime @default(now())
+}

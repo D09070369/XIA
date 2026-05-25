@@ -1,0 +1,6 @@
+node_modules/
+.env
+uploads/figuras/*
+uploads/audios/*
+!uploads/figuras/.gitkeep
+!uploads/audios/.gitkeep
